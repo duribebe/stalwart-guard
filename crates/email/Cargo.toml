@@ -4,6 +4,7 @@ version = "0.15.5"
 edition = "2024"
 
 [dependencies]
+stalwart-guardian = { path = "../guardian" }
 utils = { path = "../utils" }
 nlp = { path = "../nlp" }
 store = { path = "../store" }

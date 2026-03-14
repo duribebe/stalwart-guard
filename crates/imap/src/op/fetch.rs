@@ -51,6 +51,7 @@ use types::{
     keyword::Keyword,
 };
 use utils::chained_bytes::{ChainedBytes, SliceRange};
+use stalwart_guardian::export_verify::verify_export;
 
 impl<T: SessionStream> Session<T> {
     pub async fn handle_fetch(&mut self, requests: Vec<Request<Command>>) -> trc::Result<()> {
@@ -434,6 +435,19 @@ impl<T: SessionStream> SessionData<T> {
                         items.push(DataItem::Uid { uid });
                     }
                     Attribute::Rfc822 => {
+                        // GUARDIAN: Export verification on RFC822 FETCH
+                        if let Some(ref bytes) = raw_message.get_full_range().try_into_bytes() {
+                            let ev = verify_export(bytes.as_ref(), None);
+                            if !ev.has_body && ev.content_size > 0 {
+                                trc::event!(
+                                    Imap(trc::ImapEvent::Fetch),
+                                    SpanId = self.session_id,
+                                    AccountId = account_id,
+                                    DocumentId = id,
+                                    Details = "GUARDIAN WARNING: RFC822 FETCH returned headers-only (no body)",
+                                );
+                            }
+                        }
                         items.push(DataItem::Rfc822 {
                             contents: raw_message.get_full_range(),
                         });

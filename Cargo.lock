@@ -2099,6 +2099,7 @@ dependencies = [
  "sieve-rs",
  "smtp-proto",
  "spam-filter",
+ "stalwart-guardian",
  "store",
  "tokio",
  "trc",

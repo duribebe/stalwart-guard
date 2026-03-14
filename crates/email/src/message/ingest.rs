@@ -45,6 +45,7 @@ use types::{
     special_use::SpecialUse,
 };
 use utils::{cheeky_hash::CheekyHash, sanitize_email};
+use stalwart_guardian::health_check::verify_body_integrity;
 
 #[derive(Default)]
 pub struct IngestedEmail {
@@ -561,6 +562,23 @@ impl EmailIngest for Server {
                 .map(|(hash, op)| (hash, Some(op)))
                 .caused_by(trc::location!())?
         };
+
+        // GUARDIAN: Body integrity check on ingest
+        // Verify the message has actual body content (not just headers).
+        // This prevents ingesting "ghost" emails that would be impossible to export.
+        {
+            let integrity = verify_body_integrity(raw_message.as_ref(), 50);
+            if !integrity.has_body {
+                trc::event!(
+                    MessageIngest(trc::MessageIngestEvent::Error),
+                    SpanId = account_id as u64,
+                    Details = format!(
+                        "GUARDIAN WARNING: Message ingested with no body content (body_size={}, has_text={}, has_html={})",
+                        integrity.body_size, integrity.has_text_part, integrity.has_html_part
+                    ),
+                );
+            }
+        }
 
         // Assign IMAP UIDs
         let mut mailbox_ids = Vec::with_capacity(params.mailbox_ids.len());
