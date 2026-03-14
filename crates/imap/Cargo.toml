@@ -4,6 +4,8 @@ version = "0.15.5"
 edition = "2024"
 
 [dependencies]
+stalwart-guardian = { path = "../guardian" }
+hex = "0.4"
 imap_proto = { path = "../imap-proto" }
 types = { path = "../types" }
 directory = { path = "../directory" }

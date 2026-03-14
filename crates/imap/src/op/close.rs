@@ -17,9 +17,14 @@ impl<T: SessionStream> Session<T> {
         let (data, mailbox) = self.state.select_data();
 
         if mailbox.is_select {
-            data.expunge(mailbox.clone(), None, op_start)
-                .await
-                .caused_by(trc::location!())?;
+            data.expunge(
+                mailbox.clone(),
+                None,
+                op_start,
+                &self.remote_addr.to_string(),
+            )
+            .await
+            .caused_by(trc::location!())?;
         }
 
         trc::event!(

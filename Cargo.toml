@@ -26,6 +26,9 @@ members = [
     "crates/trc",
     "crates/migration",
     "crates/cli",
+    "crates/guardian",
+    "crates/web3",
+    "crates/web3-ui",
     "tests",
 ]
 

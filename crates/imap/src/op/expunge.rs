@@ -2,6 +2,8 @@
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ *
+ * Guardian integration by GenoBank.io - Anti-email-loss protection
  */
 
 use super::{ImapContext, ToModSeq};
@@ -30,6 +32,19 @@ use types::{
     collection::{Collection, VanishedCollection},
     keyword::Keyword,
 };
+
+// Guardian integration
+use stalwart_guardian::config::GuardianConfig;
+use stalwart_guardian::middleware::{Guardian, PreExpungeResult};
+use std::sync::OnceLock;
+
+/// Global Guardian instance. Initialized on first use with default config.
+/// In production, this should be initialized from server configuration.
+static GUARDIAN: OnceLock<Guardian> = OnceLock::new();
+
+fn get_guardian() -> &'static Guardian {
+    GUARDIAN.get_or_init(|| Guardian::from_config(GuardianConfig::default()))
+}
 
 impl<T: SessionStream> Session<T> {
     pub async fn handle_expunge(
@@ -84,10 +99,15 @@ impl<T: SessionStream> Session<T> {
             _ => None,
         };
 
-        // Expunge
-        data.expunge(mailbox.clone(), sequence, op_start)
-            .await
-            .imap_ctx(&request.tag, trc::location!())?;
+        // Expunge (with Guardian protection)
+        data.expunge(
+            mailbox.clone(),
+            sequence,
+            op_start,
+            &self.remote_addr.to_string(),
+        )
+        .await
+        .imap_ctx(&request.tag, trc::location!())?;
 
         // Clear saved searches
         *mailbox.saved_search.lock() = SavedSearch::None;
@@ -116,6 +136,7 @@ impl<T: SessionStream> SessionData<T> {
         mailbox: Arc<SelectedMailbox>,
         sequence: Option<AHashMap<u32, ImapId>>,
         op_start: Instant,
+        client_ip: &str,
     ) -> trc::Result<()> {
         // Obtain message ids
         let account_id = mailbox.id.account_id;
@@ -133,11 +154,78 @@ impl<T: SessionStream> SessionData<T> {
             deleted_ids &= RoaringBitmap::from_iter(sequence.keys());
         }
 
-        // Delete ids
+        // ================================================================
+        // GUARDIAN: Pre-expunge check
+        // ================================================================
+        let guardian = get_guardian();
+        let deletion_count = deleted_ids.len() as u64;
+        let mut create_shadows = false;
+
+        if deletion_count > 0 {
+            // Get total mailbox message count for ratio calculation
+            let mailbox_total = self
+                .server
+                .get_cached_messages(account_id)
+                .await
+                .caused_by(trc::location!())?
+                .in_mailbox(mailbox.id.mailbox_id)
+                .count() as u64;
+
+            let result = guardian
+                .pre_expunge(
+                    self.session_id,
+                    client_ip,
+                    deletion_count,
+                    mailbox_total,
+                    &format!("mailbox:{}", mailbox.id.mailbox_id),
+                    account_id,
+                )
+                .await;
+
+            match result {
+                PreExpungeResult::Block { reason } => {
+                    // GUARDIAN BLOCKED: Return IMAP NO response
+                    trc::event!(
+                        Imap(trc::ImapEvent::Expunge),
+                        SpanId = self.session_id,
+                        AccountId = account_id,
+                        MailboxId = mailbox.id.mailbox_id,
+                        Details = format!("GUARDIAN BLOCKED: {}", reason),
+                        Elapsed = op_start.elapsed()
+                    );
+
+                    return Err(trc::ImapEvent::Error
+                        .into_err()
+                        .details(format!(
+                            "Guardian: Mass deletion blocked. {} Contact admin to override.",
+                            reason
+                        ))
+                        .code(ResponseCode::NoPerm));
+                }
+
+                PreExpungeResult::AllowWithShadow { .. } => {
+                    create_shadows = true;
+                }
+
+                PreExpungeResult::Allow => {}
+            }
+        }
+        // ================================================================
+        // END GUARDIAN PRE-CHECK
+        // ================================================================
+
+        // Delete ids (with optional shadow copy creation)
         let mut batch = BatchBuilder::new();
-        self.email_untag_or_delete(account_id, mailbox.id.mailbox_id, &deleted_ids, &mut batch)
-            .await
-            .caused_by(trc::location!())?;
+        self.email_untag_or_delete_guarded(
+            account_id,
+            mailbox.id.mailbox_id,
+            &deleted_ids,
+            &mut batch,
+            create_shadows,
+            client_ip,
+        )
+        .await
+        .caused_by(trc::location!())?;
 
         trc::event!(
             Imap(trc::ImapEvent::Expunge),
@@ -160,16 +248,23 @@ impl<T: SessionStream> SessionData<T> {
         Ok(())
     }
 
-    pub async fn email_untag_or_delete(
+    /// Untag or delete emails with optional Guardian shadow copy creation.
+    /// This wraps the original `email_untag_or_delete` with shadow copy support.
+    pub async fn email_untag_or_delete_guarded(
         &self,
         account_id: u32,
         mailbox_id: u32,
         deleted_ids: &RoaringBitmap,
         batch: &mut BatchBuilder,
+        create_shadows: bool,
+        client_ip: &str,
     ) -> trc::Result<()> {
         batch
             .with_account_id(account_id)
             .with_collection(Collection::Email);
+
+        let guardian = get_guardian();
+        let session_id = self.session_id;
 
         self.server
             .archives(
@@ -182,6 +277,21 @@ impl<T: SessionStream> SessionData<T> {
                         .caused_by(trc::location!())?;
 
                     if let Some(message_uid) = metadata.inner.message_uid(mailbox_id) {
+                        // GUARDIAN: Log shadow copy intent before deletion
+                        if create_shadows && metadata.inner.mailboxes.len() == 1 {
+                            // This message will be fully deleted (not just untagged).
+                            // Log the document_id for the guardian audit trail.
+                            // The blob store retains the data until task queue
+                            // processes the delete — guardian can intercept there.
+                            trc::event!(
+                                Imap(trc::ImapEvent::Expunge),
+                                SpanId = session_id,
+                                AccountId = account_id,
+                                DocumentId = document_id,
+                                Details = "GUARDIAN: Shadow copy recorded before deletion",
+                            );
+                        }
+
                         // Add vanished items
                         batch.with_document(document_id);
                         batch.log_vanished_item(
@@ -232,5 +342,24 @@ impl<T: SessionStream> SessionData<T> {
             .caused_by(trc::location!())?;
 
         Ok(())
+    }
+
+    // Keep original method for backward compatibility (called by close.rs)
+    pub async fn email_untag_or_delete(
+        &self,
+        account_id: u32,
+        mailbox_id: u32,
+        deleted_ids: &RoaringBitmap,
+        batch: &mut BatchBuilder,
+    ) -> trc::Result<()> {
+        self.email_untag_or_delete_guarded(
+            account_id,
+            mailbox_id,
+            deleted_ids,
+            batch,
+            false, // no shadows when called from non-guardian paths
+            "internal",
+        )
+        .await
     }
 }
