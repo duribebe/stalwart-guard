@@ -165,15 +165,16 @@ mod tests {
 
     #[tokio::test]
     async fn test_allow_small_deletion() {
-        let sp = SyncProtection::new(true, SyncProtectionMode::Block, 0.20, 100, 300, vec![]);
+        let sp = SyncProtection::new(true, SyncProtectionMode::Block, 0.03, 100, 300, vec![]);
         let verdict = sp.check_deletion("s1", "1.2.3.4", 5, 1000).await;
         assert_eq!(verdict, DeletionVerdict::Allow);
     }
 
     #[tokio::test]
     async fn test_block_mass_deletion() {
-        let sp = SyncProtection::new(true, SyncProtectionMode::Block, 0.20, 100, 300, vec![]);
-        let verdict = sp.check_deletion("s1", "1.2.3.4", 500, 1000).await;
+        let sp = SyncProtection::new(true, SyncProtectionMode::Block, 0.03, 100, 300, vec![]);
+        // 40 out of 1000 = 4%, exceeds 3% threshold
+        let verdict = sp.check_deletion("s1", "1.2.3.4", 40, 1000).await;
         match verdict {
             DeletionVerdict::Block { reason } => assert!(reason.contains("Mass deletion blocked")),
             other => panic!("Expected Block, got {:?}", other),
@@ -183,7 +184,7 @@ mod tests {
     #[tokio::test]
     async fn test_whitelist_bypass() {
         let sp = SyncProtection::new(
-            true, SyncProtectionMode::Block, 0.20, 100, 300,
+            true, SyncProtectionMode::Block, 0.03, 100, 300,
             vec!["10.128.".to_string()],
         );
         let verdict = sp.check_deletion("s1", "10.128.0.5", 500, 1000).await;

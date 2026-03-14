@@ -91,7 +91,7 @@ impl Default for GuardianConfig {
             sync_protection: SyncProtectionConfig {
                 enabled: true,
                 mode: SyncProtectionMode::Block,
-                max_deletion_ratio: 0.20,
+                max_deletion_ratio: 0.03,
                 max_deletions_per_session: 100,
                 deletion_window_secs: 300,
                 whitelist_ips: vec![],
