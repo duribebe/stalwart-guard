@@ -22,6 +22,9 @@ use std::{
 use store::{PurgeStore, write::now};
 use tokio::sync::mpsc;
 use trc::{Collector, MetricType, PurgeEvent};
+use stalwart_guardian::middleware::Guardian;
+use std::sync::OnceLock;
+
 
 // SPDX-SnippetBegin
 // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
@@ -57,6 +60,7 @@ enum ActionClass {
     RenewLicense,
     // SPDX-SnippetEnd
     TrainSpamClassifier,
+    GuardianCleanup,
 }
 
 #[derive(Default)]
@@ -599,6 +603,41 @@ pub fn spawn_housekeeper(inner: Arc<Inner>, mut rx: mpsc::Receiver<HousekeeperEv
                                         }
                                     });
                                 }
+                            }
+                            ActionClass::GuardianCleanup => {
+                                // GUARDIAN: Periodic cleanup and monitoring
+                                trc::event!(
+                                    Housekeeper(trc::HousekeeperEvent::Run),
+                                    Type = "guardian_cleanup"
+                                );
+
+                                // Schedule next cleanup in 5 minutes
+                                queue.schedule(
+                                    Instant::now() + Duration::from_secs(300),
+                                    ActionClass::GuardianCleanup,
+                                );
+
+                                // Cleanup expired session trackers
+                                static GUARDIAN_INSTANCE: OnceLock<Guardian> = OnceLock::new();
+                                let guardian = GUARDIAN_INSTANCE.get_or_init(Guardian::default);
+                                let guardian_ref = guardian;
+
+                                // Log pending counts for monitoring
+                                let (shadows, audits) = guardian_ref.pending_counts().await;
+                                if shadows > 0 || audits > 0 {
+                                    trc::event!(
+                                        Housekeeper(trc::HousekeeperEvent::Run),
+                                        Type = "guardian_status",
+                                        Total = shadows as u64,
+                                        Details = format!(
+                                            "Guardian: {} pending shadows, {} pending audits",
+                                            shadows, audits
+                                        ),
+                                    );
+                                }
+
+                                // Cleanup expired session trackers
+                                guardian_ref.cleanup().await;
                             }
 
                             // SPDX-SnippetBegin
