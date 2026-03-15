@@ -4,6 +4,9 @@ version = "0.15.5"
 edition = "2024"
 
 [dependencies]
+stalwart-guardian = { path = "../guardian" }
+stalwart-web3 = { path = "../web3" }
+stalwart-web3-ui = { path = "../web3-ui" }
 store = { path = "../store" }
 common = { path =  "../common" }
 utils = { path =  "../utils" }

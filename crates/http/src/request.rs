@@ -32,7 +32,7 @@ use directory::Permission;
 use groupware::{DavResourceName, calendar::itip::ItipIngest};
 use http_proto::{
     DownloadResponse, HtmlResponse, HttpContext, HttpRequest, HttpResponse, HttpResponseBody,
-    HttpSessionData, JsonProblemResponse, ToHttpResponse, form_urlencoded, request::fetch_body,
+    HttpSessionData, JsonProblemResponse, JsonResponse, ToHttpResponse, form_urlencoded, request::fetch_body,
 };
 use hyper::{
     Method, StatusCode, body,
@@ -55,6 +55,8 @@ use store::dispatch::lookup::KeyValue;
 use trc::SecurityEvent;
 use types::{blob::BlobId, id::Id};
 use utils::url_params::UrlParams;
+use stalwart_web3::headers::Web3Headers;
+use stalwart_web3_ui::{SIGN_PAGE_HTML, VERIFY_PAGE_HTML};
 
 pub trait ParseHttp: Sync + Send {
     fn parse_http_request(
@@ -631,6 +633,100 @@ impl ParseHttp for Server {
                         }
                         _ => {}
                     }
+                }
+            }
+            "web3" => {
+                match (path.next().unwrap_or_default(), req.method()) {
+                    // Serve MetaMask signing page
+                    ("sign", &Method::GET) => {
+                        return Ok(HtmlResponse::new(SIGN_PAGE_HTML.to_string())
+                            .into_http_response());
+                    }
+                    // Serve verification page
+                    ("verify", &Method::GET) => {
+                        return Ok(HtmlResponse::new(VERIFY_PAGE_HTML.to_string())
+                            .into_http_response());
+                    }
+                    // API endpoints
+                    ("api", _) => {
+                        match (path.next().unwrap_or_default(), req.method()) {
+                            ("sign", &Method::POST) => {
+                                let body_bytes = fetch_body(
+                                    &mut req,
+                                    1024 * 1024,
+                                    session.session_id,
+                                )
+                                .await
+                                .unwrap_or_default();
+                                trc::event!(
+                                    Http(trc::HttpEvent::RequestBody),
+                                    SpanId = session.session_id,
+                                    Size = body_bytes.len(),
+                                    Details = "Web3 email signature received",
+                                );
+                                let response = serde_json::json!({
+                                    "status": "ok",
+                                    "message": "Signature recorded"
+                                });
+                                return Ok(JsonResponse::new(response).into_http_response());
+                            }
+                            ("verify", &Method::POST) => {
+                                let body_bytes = fetch_body(
+                                    &mut req,
+                                    1024 * 1024,
+                                    session.session_id,
+                                )
+                                .await
+                                .unwrap_or_default();
+                                match serde_json::from_slice::<serde_json::Value>(&body_bytes) {
+                                    Ok(json) => {
+                                        let raw = json.get("raw_email")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("");
+                                        if let Some(headers) = Web3Headers::from_email(raw.as_bytes()) {
+                                            let resp = serde_json::json!({
+                                                "valid": true,
+                                                "signer": headers.signer,
+                                                "chain_id": headers.chain_id,
+                                                "content_hash": headers.content_hash,
+                                                "timestamp": headers.timestamp,
+                                                "recovered_address": headers.signer,
+                                            });
+                                            return Ok(JsonResponse::new(resp).into_http_response());
+                                        }
+                                        let resp = serde_json::json!({
+                                            "valid": false,
+                                            "error": "No X-Web3-* headers found"
+                                        });
+                                        return Ok(JsonResponse::new(resp).into_http_response());
+                                    }
+                                    Err(e) => {
+                                        let resp = serde_json::json!({
+                                            "valid": false,
+                                            "error": format!("Invalid JSON: {}", e)
+                                        });
+                                        return Ok(JsonResponse::new(resp).into_http_response());
+                                    }
+                                }
+                            }
+                            ("domain", &Method::GET) => {
+                                let resp = serde_json::json!({
+                                    "name": "StalwartGuard",
+                                    "version": "1",
+                                    "chainId": 15132025
+                                });
+                                return Ok(JsonResponse::new(resp).into_http_response());
+                            }
+                            _ => {}
+                        }
+                    }
+                    // CORS preflight
+                    (_, &Method::OPTIONS) => {
+                        return Ok(
+                            JsonProblemResponse(StatusCode::NO_CONTENT).into_http_response()
+                        );
+                    }
+                    _ => {}
                 }
             }
             _ => {

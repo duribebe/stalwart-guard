@@ -1,0 +1,10 @@
+{
+  "EmailRegistry": {
+    "EmailRegistry": "0xb8dA11610f32CA31823DA9E74A258765d3aB47C6",
+    "deployer": "0x0947ca077C8a3Ce19e84cd4E518f0986Dc9F4089",
+    "chainId": 15132025,
+    "rpc": "http://34.61.144.219:8545",
+    "txHash": "0x310df7e5fce7366ed232b4e05db37a294080a27dcf9e9e62a29bc1f822f4f300",
+    "deployedAt": "2026-03-15T22:20:49.967Z"
+  }
+}
