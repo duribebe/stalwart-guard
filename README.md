@@ -1,178 +1,371 @@
-<p align="center">
-    <a href="https://stalw.art">
-    <img src="./img/logo-red.svg" height="150">
-    </a>
-</p>
+# StalwartGuard
 
-<h3 align="center">
-  Secure, scalable mail & collaboration server with comprehensive protocol support 🛡️ <br/>(IMAP, JMAP, SMTP, CalDAV, CardDAV, WebDAV)
-</h3>
+**Bulletproof IMAP Server with Web3 Email Signing**
 
-<br>
+A fork of [Stalwart Mail Server](https://github.com/stalwartlabs/stalwart) v0.15.5 that adds two major feature sets:
 
-<p align="center">
-  <a href="https://github.com/stalwartlabs/stalwart/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/stalwartlabs/stalwart/ci.yml?style=flat-square" alt="continuous integration"></a>
-  &nbsp;
-  <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?label=license&style=flat-square" alt="License: AGPL v3"></a>
-  &nbsp;
-  <a href="https://stalw.art/docs/install/get-started"><img src="https://img.shields.io/badge/read_the-docs-red?style=flat-square" alt="Documentation"></a>
-</p>
-<p align="center">
-  <a href="https://mastodon.social/@stalwartlabs"><img src="https://img.shields.io/mastodon/follow/109929667531941122?style=flat-square&logo=mastodon&color=%236364ff&label=Follow%20on%20Mastodon" alt="Mastodon"></a>
-  &nbsp;
-  <a href="https://twitter.com/stalwartlabs"><img src="https://img.shields.io/twitter/follow/stalwartlabs?style=flat-square&logo=x&label=Follow%20on%20Twitter" alt="Twitter"></a>
-</p>
-<p align="center">
-  <a href="https://discord.com/servers/stalwart-923615863037390889"><img src="https://img.shields.io/discord/923615863037390889?label=Join%20Discord&logo=discord&style=flat-square" alt="Discord"></a>
-  &nbsp;
-  <a href="https://www.reddit.com/r/stalwartlabs/"><img src="https://img.shields.io/reddit/subreddit-subscribers/stalwartlabs?label=Join%20%2Fr%2Fstalwartlabs&logo=reddit&style=flat-square" alt="Reddit"></a>
-</p>
+1. **Guardian** — Anti-email-loss protection layer that prevents mass deletion, verifies body content, and creates shadow copies of every deleted email
+2. **Web3 Signing** — MetaMask EIP-712 email signing with on-chain hash registration on [Sequentia](http://34.61.144.219:8545) blockchain
 
-## Features
+Built by [GenoBank.io](https://genobank.io) after losing 85,000 emails due to cascading IMAP failures that no existing mail server protected against.
 
-**Stalwart** is an open-source mail & collaboration server with JMAP, IMAP4, POP3, SMTP, CalDAV, CardDAV and WebDAV support and a wide range of modern features. It is written in Rust and designed to be secure, fast, robust and scalable.
+---
 
-Key features:
+## Quick Start
 
-- **Email** server with complete protocol support:
-  - JMAP: 
-    * [JMAP for Mail](https://datatracker.ietf.org/doc/html/rfc8621) server.
-    * [JMAP for Sieve Scripts](https://www.ietf.org/archive/id/draft-ietf-jmap-sieve-22.html).
-    * [WebSocket](https://datatracker.ietf.org/doc/html/rfc8887), [Blob Management](https://www.rfc-editor.org/rfc/rfc9404.html) and [Quotas](https://www.rfc-editor.org/rfc/rfc9425.html) extensions.
-  - IMAP:
-    * [IMAP4rev2](https://datatracker.ietf.org/doc/html/rfc9051) and [IMAP4rev1](https://datatracker.ietf.org/doc/html/rfc3501) server.
-    * [ManageSieve](https://datatracker.ietf.org/doc/html/rfc5804) server.
-    * Numerous [extensions](https://stalw.art/docs/development/rfcs#imap4-and-extensions) supported.
-  - POP3:
-    - [POP3](https://datatracker.ietf.org/doc/html/rfc1939) server.
-    - [STLS](https://datatracker.ietf.org/doc/html/rfc2595) and [SASL](https://datatracker.ietf.org/doc/html/rfc5034) support as well as other [extensions](https://datatracker.ietf.org/doc/html/rfc2449).
-  - SMTP:
-    * SMTP server with built-in [DMARC](https://datatracker.ietf.org/doc/html/rfc7489), [DKIM](https://datatracker.ietf.org/doc/html/rfc6376), [SPF](https://datatracker.ietf.org/doc/html/rfc7208) and [ARC](https://datatracker.ietf.org/doc/html/rfc8617) support for message authentication.
-    * Strong transport security through [DANE](https://datatracker.ietf.org/doc/html/rfc6698), [MTA-STS](https://datatracker.ietf.org/doc/html/rfc8461) and [SMTP TLS](https://datatracker.ietf.org/doc/html/rfc8460) reporting.
-    * Inbound throttling and filtering with granular configuration rules, sieve scripting, MTA hooks and milter integration.
-    * Distributed virtual queues with delayed delivery, priority delivery, quotas, routing rules and throttling support.
-    * Envelope rewriting and message modification.
-- **Collaboration** server:
-  - Calendaring and scheduling:
-    - [CalDAV](https://datatracker.ietf.org/doc/html/rfc4791) and [CalDAV Scheduling](https://datatracker.ietf.org/doc/html/rfc6638) support.
-    - [JMAP for Calendars](https://datatracker.ietf.org/doc/html/draft-ietf-jmap-calendars-24) support.
-  - Contact management:
-    - [CardDAV](https://datatracker.ietf.org/doc/html/rfc6352) support.
-    - [JMAP for Contacts](https://datatracker.ietf.org/doc/html/rfc9610) support.
-  - File storage:
-    - [WebDAV](https://datatracker.ietf.org/doc/html/rfc4918) support.
-    - [JMAP for File Storage](https://datatracker.ietf.org/doc/html/draft-ietf-jmap-filenode-03) support.
-  - Sharing with fine-grained access controls:
-    - [WebDAV ACL](https://datatracker.ietf.org/doc/html/rfc3744) support.
-    - [JMAP Sharing](https://datatracker.ietf.org/doc/html/rfc9670) support.
-- **Spam** and **Phishing** built-in filter:
-  - Comprehensive set of filtering **rules** on par with popular solutions.
-  - LLM-driven spam filtering and message analysis.
-  - Statistical **spam classifier** with collaborative filtering, automatic training capabilities and address book integration.
-  - DNS Blocklists (**DNSBLs**) checking of IP addresses, domains, and hashes.
-  - Collaborative digest-based spam filtering with **Pyzor**.
-  - **Phishing** protection against homographic URL attacks, sender spoofing and other techniques.
-  - Trusted **reply** tracking to recognize and prioritize genuine e-mail replies.
-  - Sender **reputation** monitoring by IP address, ASN, domain and email address.
-  - **Greylisting** to temporarily defer unknown senders.
-  - **Spam traps** to set up decoy email addresses that catch and analyze spam.
-- **Flexible**:
-  - Pluggable storage backends with **RocksDB**, **FoundationDB**, **PostgreSQL**, **mySQL**, **SQLite**, **S3-Compatible**, **Azure** and **Redis** support.
-  - Full-text search available in 17 languages using the built-in search engine or via **Meilisearch**, **ElasticSearch**, **OpenSearch**, **PostgreSQL** or **mySQL** backends.
-  - Sieve scripting language with support for all [registered extensions](https://www.iana.org/assignments/sieve-extensions/sieve-extensions.xhtml).
-  - Email aliases, mailing lists, subaddressing and catch-all addresses support.
-  - Automatic account configuration and discovery with [autoconfig](https://www.ietf.org/id/draft-bucksch-autoconfig-02.html) and [autodiscover](https://learn.microsoft.com/en-us/exchange/architecture/client-access/autodiscover?view=exchserver-2019). 
-  - Multi-tenancy support with domain and tenant isolation.
-  - Disk quotas per user and tenant.
-- **Secure and robust**:
-  - Encryption at rest with **S/MIME** or **OpenPGP**.
-  - Automatic TLS certificate provisioning with [ACME](https://datatracker.ietf.org/doc/html/rfc8555) using `TLS-ALPN-01`, `DNS-01` or `HTTP-01` challenges.
-  - Automated blocking of IP addresses that attack, abuse or scan the server for exploits.
-  - Rate limiting.
-  - Security audited (read the [report](https://stalw.art/blog/security-audit)).
-  - Memory safe (thanks to Rust).
-- **Scalable and fault-tolerant**:
-  - Designed to handle growth seamlessly, from small setups to large-scale deployments of thousands of nodes.
-  - Built with **fault tolerance** and **high availability** in mind, recovers from hardware or software failures with minimal operational impact. 
-  - Peer-to-peer cluster coordination or with **Kafka**, **Redpanda**, **NATS** or **Redis**.
-  - **Kubernetes**, **Apache Mesos** and **Docker Swarm** support for automated scaling and container orchestration.
-  - Read replicas, sharded blob storage and in-memory data stores for high performance and low latency.
-- **Authentication and Authorization**:
-  - **OpenID Connect** authentication.
-  - OAuth 2.0 authorization with [authorization code](https://www.rfc-editor.org/rfc/rfc8628) and [device authorization](https://www.rfc-editor.org/rfc/rfc8628) flows.
-  - **LDAP**, **OIDC**, **SQL** or built-in authentication backend support.
-  - Two-factor authentication with Time-based One-Time Passwords (`2FA-TOTP`) 
-  - Application passwords (App Passwords).
-  - Roles and permissions.
-  - Access Control Lists (ACLs).
-- **Observability**:
-  - Logging and tracing with **OpenTelemetry**, journald, log files and console support.
-  - Metrics with **OpenTelemetry** and **Prometheus** integration.
-  - Webhooks for event-driven automation.
-  - Alerts with email and webhook notifications.
-  - Live tracing and metrics.
-- **Web-based administration**:
-  - Dashboard with real-time statistics and monitoring.
-  - Account, domain, group and mailing list management.
-  - SMTP queue management for messages and outbound DMARC and TLS reports.
-  - Report visualization interface for received DMARC, TLS-RPT and Failure (ARF) reports.
-  - Configuration of every aspect of the mail server.
-  - Log viewer with search and filtering capabilities.
-  - Self-service portal for password reset and encryption-at-rest key management.
+### Prerequisites
 
-## Screenshots
+- Rust 1.75+ (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`)
+- `libclang-dev` (`sudo apt install libclang-dev` on Ubuntu)
 
-<img src="./img/screencast-setup.gif">
+### Build
 
-## Presentation
+```bash
+git clone https://github.com/duribebe/stalwart-guard.git
+cd stalwart-guard
+cargo build --release
+```
 
-**Want a deeper dive?** Need to explain to your boss why Stalwart is the perfect fit? Whether you're evaluating options, making a case to your team, or simply curious about how it all works under the hood, these slides walk you through the key features, architecture, and benefits of Stalwart. Browse the [slides](https://stalw.art/slides) to see what makes it stand out.
+### Run
 
-## Get Started
+```bash
+# Start with default config
+./target/release/stalwart-mail --config /etc/stalwart/config.toml
 
-Install Stalwart on your server by following the instructions for your platform:
+# Or use the CLI for initial setup
+./target/release/stalwart-cli setup
+```
 
-- [Linux / MacOS](https://stalw.art/docs/install/platform/linux)
-- [Windows](https://stalw.art/docs/install/platform/windows)
-- [Docker](https://stalw.art/docs/install/platform/docker)
+### Run Tests
 
-All documentation is available at [stalw.art/docs](https://stalw.art/docs/install/get-started).
+```bash
+# Guardian + Web3 tests (fast, no external deps)
+cargo test -p stalwart-guardian -p stalwart-web3 -p stalwart-web3-ui
 
-## Support
+# Full workspace tests
+cargo test --workspace
+```
 
-If you are having problems running Stalwart, you found a bug or just have a question, do not hesitate to reach us on [GitHub Discussions](https://github.com/stalwartlabs/stalwart/discussions), [Reddit](https://www.reddit.com/r/stalwartlabs) or [Discord](https://discord.com/servers/stalwart-923615863037390889).
-Additionally you may purchase an [Enterprise License](https://stalw.art/enterprise) to obtain priority support from Stalwart Labs LLC.
+---
 
-## Roadmap
+## What Problems Does This Solve?
 
-Stalwart has reached an exciting point in its journey, it’s now **feature complete**. All the core functionality and open standard email and collaboration protocols that we set out to support are in place. In other words, Stalwart already does everything you’d expect from a modern, standards-compliant mail and collaboration platform.
+### The 85,000 Email Loss
 
-The next major milestone is all about refinement: finalizing the database schema and focusing on performance optimizations to ensure everything runs as efficiently and reliably as possible. Once that’s done, we’ll be ready to roll out version **1.0**.
+Three cascading failures that no existing mail server prevents:
 
-Of course, development doesn’t stop there. The community has contributed hundreds of great ideas for improvements and new features, everything from subtle usability tweaks to entirely new integrations. You can see the full list of proposals over on our [GitHub issues](https://github.com/stalwartlabs/stalwart/issues?q=is%3Aissue+is%3Aopen+sort%3Areactions-%2B1-desc+label%3Aenhancement). If there’s something you’d like to see prioritized, just give it a thumbs up as we plan to implement enhancements based on the community’s votes.
+| Failure | What happened | Guardian protection |
+|---------|--------------|-------------------|
+| **Headers-only export** | Apple Mail's `source of msg` returned only IMAP-cached headers for 77% of messages | **Body integrity check** on ingest and FETCH — warns when headers-only content detected |
+| **IMAP sync mass-delete** | Client connected to server with fewer messages, IMAP protocol deleted local copies to match | **Sync protection** — blocks if >3% of mailbox deleted in one session |
+| **No deletion safety net** | Dovecot had zero protection against accidental mass deletion | **Soft-delete vault** — shadow copies of every deleted email with 30-day recovery |
 
-## Sponsorship
+### Web3 Email Signing
 
-Your support is crucial in helping us continue to improve the project, add new features, and maintain the highest level of quality. By [becoming a sponsor](https://opencollective.com/stalwart), you help fund the development and future of Stalwart. As a thank-you, sponsors who contribute $5 per month or more will automatically receive a [Enterprise edition](https://stalw.art/enterprise/) license. And, sponsors who contribute $30 per month or more, also have access to [Premium Support](https://stalw.art/support) from Stalwart Labs.
+Traditional email authentication (SPF, DKIM, DMARC) proves the *server* sent the email. Web3 signing proves the *person* signed it — cryptographically tied to their Ethereum wallet.
 
-## Funding
+---
 
-Part of the development of this project was funded through:
+## Guardian Features
 
-- [NGI0 Entrust Fund](https://nlnet.nl/entrust), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's [Next Generation Internet](https://ngi.eu/) programme, under the aegis of DG Communications Networks, Content and Technology under grant agreement No 101069594.
-- [NGI Zero Core](https://nlnet.nl/NGI0/), a fund established by [NLnet](https://nlnet.nl/) with financial support from the European Commission's programme, under the aegis of DG Communications Networks, Content and Technology under grant agreement No 101092990.
+### Sync Protection
 
-If you find the project useful you can help by [becoming a sponsor](https://opencollective.com/stalwart). Thank you!
+Blocks mass deletion when an IMAP client tries to remove too many messages at once.
+
+```toml
+[guardian.sync-protection]
+enabled = true
+mode = "block"                    # "block" | "warn" | "shadow"
+max-deletion-ratio = 0.03         # Block if >3% of mailbox deleted
+max-deletions-per-session = 100   # Block if >100 deletes in window
+deletion-window = "5m"            # Rate limit window
+whitelist-ips = ["10.128.0.0/16"] # Trusted IPs bypass protection
+```
+
+**Modes:**
+- `block` — Reject with IMAP `NO` response
+- `warn` — Log warning, allow deletion
+- `shadow` — Allow but create emergency shadow copies of everything
+
+### Soft-Delete Vault
+
+Every deleted email gets a shadow copy with a configurable recovery window.
+
+```toml
+[guardian.soft-delete]
+enabled = true
+grace-period = "30d"     # Keep shadow copies for 30 days
+max-vault-size = "50GB"  # Per-account vault limit
+purge-schedule = "0 3 * * *"  # Purge expired copies at 3 AM
+```
+
+### Body Integrity Check
+
+Verifies every email has actual body content — not just headers.
+
+- **On ingest:** Checks `raw_message` has a body section with ≥50 bytes after the header/body separator
+- **On FETCH:** Verifies RFC822 response contains body before delivering to client
+- Detects multipart MIME, text/plain, text/html parts
+
+```toml
+[guardian.body-integrity]
+enabled = true
+check-interval = "6h"     # Background health check frequency
+sample-rate = 0.01         # Check 1% of messages per run
+min-body-size = 50         # Minimum body bytes to be valid
+alert-webhook = "https://hooks.slack.com/..."  # Optional alert
+```
+
+### Immutable Audit Log
+
+Append-only ledger of every destructive operation. Never updated, never deleted.
+
+Records: timestamp, account, action (delete/expunge/move/flag change), message IDs, client IP, session ID, protocol, content hash.
+
+### Export Verification
+
+Validates exported emails contain full body content before delivering to clients. Computes SHA-256 hash and compares with stored hash when available.
+
+### Continuous Backup
+
+Write-through replication to GCS/S3 with retry queue.
+
+```toml
+[guardian.backup]
+enabled = true
+provider = "gcs"           # "gcs" or "s3"
+bucket = "my-mail-backup"
+service-account-key = "/path/to/key.json"
+backup-delay = "60s"       # Max delay before backup
+retry-attempts = 3
+```
+
+---
+
+## Web3 Email Signing
+
+### How It Works
+
+1. User visits `https://your-server/web3/sign` in browser
+2. Connects MetaMask wallet
+3. Fills in email details (to, subject, body)
+4. MetaMask signs via EIP-712 `eth_signTypedData_v4`
+5. Server adds `X-Web3-*` headers to the email
+6. Optionally registers content hash on-chain
+
+### Custom Email Headers
+
+These are **additive** to DKIM — they don't replace existing email authentication.
+
+```
+X-Web3-Signature: 0x<65-byte EIP-712 signature>
+X-Web3-Signer: 0x<20-byte wallet address>
+X-Web3-Chain: 15132025
+X-Web3-Content-Hash: sha256:<SHA-256 of email body>
+X-Web3-Timestamp: <unix epoch>
+X-Web3-Registry-Tx: 0x<tx hash>  (optional)
+```
+
+### REST API
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/web3/sign` | GET | MetaMask signing page |
+| `/web3/verify` | GET | Signature verification page |
+| `/web3/api/sign` | POST | Submit signed email data |
+| `/web3/api/verify` | POST | Verify `X-Web3-*` headers in raw email |
+| `/web3/api/domain` | GET | EIP-712 domain config |
+
+### EIP-712 Domain
+
+```json
+{
+  "name": "StalwartGuard",
+  "version": "1",
+  "chainId": 15132025
+}
+```
+
+### EmailRegistry Smart Contract
+
+On-chain registry for email content hashes on [Sequentia](http://34.61.144.219:8545) (chain ID: 15132025).
+
+| Property | Value |
+|----------|-------|
+| Address | `0xb8dA11610f32CA31823DA9E74A258765d3aB47C6` |
+| Chain | Sequentia (15132025) |
+
+```solidity
+// Register an email hash
+function register(bytes32 contentHash, string messageId) external
+
+// Verify registration
+function verify(bytes32 contentHash)
+    returns (address signer, uint256 timestamp, string messageId)
+
+// Get all emails signed by a wallet
+function getSignerEmails(address signer) returns (bytes32[])
+```
+
+---
+
+## Project Structure
+
+```
+stalwart-guard/
+├── STALWARTGUARD.md          # Detailed technical documentation
+├── deployed-addresses.json   # On-chain contract addresses
+│
+├── crates/guardian/          # Anti-email-loss protection (1,220 lines)
+│   └── src/
+│       ├── middleware.rs     # Main entry point — coordinates all features
+│       ├── sync_protection.rs# Per-session deletion tracking + blocking
+│       ├── soft_delete.rs    # Shadow copy creation + vault management
+│       ├── config.rs         # Full configuration with defaults
+│       ├── health_check.rs   # Body integrity verification
+│       ├── audit_log.rs      # Immutable append-only ledger
+│       ├── export_verify.rs  # SHA-256 hash verification on export
+│       └── backup.rs         # GCS/S3 write-through backup queue
+│
+├── crates/web3/              # Web3 signing layer (301 lines)
+│   └── src/
+│       ├── eip712.rs         # EIP-712 typed data structures
+│       ├── headers.rs        # X-Web3-* header management
+│       └── signer.rs         # secp256k1 ecrecover verification
+│
+├── crates/web3-ui/           # Browser UI (154 lines)
+│   └── src/assets/
+│       ├── sign.html         # MetaMask signing page
+│       └── verify.html       # Signature verification page
+│
+└── crates/                   # Modified Stalwart files
+    ├── imap/src/op/
+    │   ├── expunge.rs        # Guardian IMAP interception
+    │   ├── close.rs          # Client IP passthrough
+    │   └── fetch.rs          # Export verification
+    ├── email/src/message/
+    │   └── ingest.rs         # Body integrity check on ingest
+    ├── services/src/housekeeper/
+    │   └── mod.rs            # Guardian cleanup task (every 5 min)
+    └── http/src/
+        └── request.rs        # Web3 REST API routes
+```
+
+---
+
+## Tests
+
+22 tests across all crates:
+
+```
+$ cargo test -p stalwart-guardian -p stalwart-web3 -p stalwart-web3-ui
+
+running 19 tests (stalwart-guardian)
+test sync_protection::tests::test_allow_small_deletion ... ok
+test sync_protection::tests::test_block_mass_deletion ... ok
+test sync_protection::tests::test_whitelist_bypass ... ok
+test sync_protection::tests::test_rate_limit ... ok
+test soft_delete::tests::test_verify_body_content_with_body ... ok
+test soft_delete::tests::test_verify_body_content_headers_only ... ok
+test soft_delete::tests::test_verify_body_content_no_separator ... ok
+test soft_delete::tests::test_create_shadow_copy ... ok
+test health_check::tests::test_valid_email ... ok
+test health_check::tests::test_headers_only ... ok
+test health_check::tests::test_no_separator ... ok
+test health_check::tests::test_multipart ... ok
+test export_verify::tests::test_complete_export ... ok
+test export_verify::tests::test_headers_only_export ... ok
+test middleware::tests::test_guardian_allows_small_expunge ... ok
+test middleware::tests::test_guardian_blocks_mass_expunge ... ok
+test middleware::tests::test_guardian_records_shadow ... ok
+test middleware::tests::test_guardian_audit_entries ... ok
+test middleware::tests::test_guardian_disabled ... ok
+test result: ok. 19 passed
+
+running 2 tests (stalwart-web3)
+test headers::tests::test_to_header_lines ... ok
+test headers::tests::test_from_email ... ok
+test result: ok. 2 passed
+
+running 1 test (doc-tests)
+test crates/guardian/src/lib.rs - (line 27) ... ok
+test result: ok. 1 passed
+```
+
+---
+
+## Configuration Reference
+
+Full Guardian configuration with defaults:
+
+```toml
+[guardian]
+enabled = true
+
+[guardian.soft-delete]
+enabled = true
+grace-period = "30d"
+max-vault-size = "50GB"
+purge-schedule = "0 3 * * *"
+
+[guardian.sync-protection]
+enabled = true
+mode = "block"
+max-deletion-ratio = 0.03
+max-deletions-per-session = 100
+deletion-window = "5m"
+whitelist-ips = []
+
+[guardian.body-integrity]
+enabled = true
+check-interval = "6h"
+sample-rate = 0.01
+min-body-size = 50
+alert-webhook = ""
+
+[guardian.backup]
+enabled = false
+provider = "gcs"
+bucket = ""
+service-account-key = ""
+backup-delay = "60s"
+retry-attempts = 3
+retry-delay = "30s"
+metadata-snapshot-interval = "60s"
+```
+
+---
+
+## Development
+
+### Adding a new Guardian check
+
+1. Create a new module in `crates/guardian/src/`
+2. Add it to `lib.rs`
+3. Wire it into `middleware.rs` (the central coordinator)
+4. Add tests
+5. Intercept at the appropriate Stalwart crate (imap/email/services)
+
+### Pulling upstream Stalwart updates
+
+```bash
+git fetch upstream
+git merge upstream/main
+# Resolve conflicts in the 6 modified Stalwart files
+```
+
+---
 
 ## License
 
-This project is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License v1 (SELv1)**:
+- **Guardian, Web3, Web3-UI crates:** AGPL-3.0 (matching upstream Stalwart)
+- **EmailRegistry.sol:** MIT
+- **Original Stalwart code:** AGPL-3.0 ([Stalwart Labs LLC](https://stalw.art))
 
-- The [GNU Affero General Public License v3.0](./LICENSES/AGPL-3.0-only.txt) is a free software license that ensures your freedom to use, modify, and distribute the software, with the condition that any modified versions of the software must also be distributed under the same license. 
-- The [Stalwart Enterprise License v1 (SELv1)](./LICENSES/LicenseRef-SEL.txt) is a proprietary license designed for commercial use. It offers additional features and greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements. 
+---
 
-Each file in this project contains a license notice at the top, indicating the applicable license(s). The license notice follows the [REUSE guidelines](https://reuse.software/) to ensure clarity and consistency. The full text of each license is available in the [LICENSES](./LICENSES/) directory.
+## Credits
 
-## Copyright
-
-Copyright (C) 2020, Stalwart Labs LLC
+- [Stalwart Mail Server](https://github.com/stalwartlabs/stalwart) by Stalwart Labs LLC — the foundation
+- [GenoBank.io](https://genobank.io) — Guardian layer and Web3 signing
+- Built with [Claude Code](https://claude.ai/claude-code) by Anthropic
