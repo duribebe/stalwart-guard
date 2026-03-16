@@ -10,7 +10,7 @@ Fork of [Stalwart Mail Server](https://github.com/stalwartlabs/stalwart) v0.15.5
 
 ## Why This Exists
 
-On March 2026, ~85,000 emails were permanently lost due to three cascading failures:
+Standard IMAP servers are vulnerable to three cascading failure modes that can cause catastrophic data loss:
 
 1. **AppleScript `source of msg`** only returned IMAP-cached headers for 77% of messages — exporting headers-only ghosts instead of complete emails
 2. **IMAP sync protocol** deleted client-side emails when the client connected to a server with fewer messages (server is master)

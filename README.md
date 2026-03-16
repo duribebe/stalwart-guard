@@ -7,7 +7,7 @@ A fork of [Stalwart Mail Server](https://github.com/stalwartlabs/stalwart) v0.15
 1. **Guardian** — Anti-email-loss protection layer that prevents mass deletion, verifies body content, and creates shadow copies of every deleted email
 2. **Web3 Signing** — MetaMask EIP-712 email signing with on-chain hash registration on [Sequentia](http://34.61.144.219:8545) blockchain
 
-Built by [GenoBank.io](https://genobank.io) after losing 85,000 emails due to cascading IMAP failures that no existing mail server protected against.
+Existing IMAP servers offer no protection against accidental mass deletion, headers-only exports, or IMAP sync data loss. StalwartGuard adds the safety nets that should have been there from the start.
 
 ---
 
@@ -50,9 +50,9 @@ cargo test --workspace
 
 ## What Problems Does This Solve?
 
-### The 85,000 Email Loss
+### Why Guardian Exists
 
-Three cascading failures that no existing mail server prevents:
+Standard IMAP servers are vulnerable to three cascading failures:
 
 | Failure | What happened | Guardian protection |
 |---------|--------------|-------------------|
